@@ -8,8 +8,7 @@ use syntect::highlighting::{
 use syntect::parsing::{ParseState, ScopeStack, SyntaxReference, SyntaxSet};
 
 use crate::{
-    Action, AttrsList, BorrowedWithFontSystem, BufferRef, Change, Color, Cursor, Edit, Editor,
-    FontSystem, Renderer, Selection, Shaping, Style, Weight,
+    Action, AttrsList, BorrowedWithFontSystem, BufferRef, Change, Color, Cursor, Edit, Editor, FontSystem, GlyphRenderer, Selection, Shaping, Style, Weight
 };
 
 pub use syntect::highlighting::Theme as SyntaxTheme;
@@ -224,14 +223,12 @@ impl<'syntax_system, 'buffer> SyntaxEditor<'syntax_system, 'buffer> {
         F: FnMut(i32, i32, u32, u32, Color),
     {
         let mut renderer = crate::LegacyRenderer {
-            font_system,
-            cache,
             callback,
         };
-        self.render(&mut renderer);
+        self.render(&mut (font_system, cache, &mut renderer));
     }
 
-    pub fn render<R: Renderer>(&self, renderer: &mut R) {
+    pub fn render<R: GlyphRenderer>(&self, renderer: &mut R) {
         let size = self.with_buffer(|buffer| buffer.size());
         if let Some(width) = size.0 {
             if let Some(height) = size.1 {

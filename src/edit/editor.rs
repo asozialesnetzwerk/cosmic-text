@@ -10,8 +10,7 @@ use core::cmp;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
-    Action, Attrs, AttrsList, BorrowedWithFontSystem, BufferLine, BufferRef, Change, ChangeItem,
-    Color, Cursor, Edit, FontSystem, LayoutRun, LineEnding, LineIter, Renderer, Selection, Shaping,
+    Action, Attrs, AttrsList, BorrowedWithFontSystem, BufferLine, BufferRef, Change, ChangeItem, Color, Cursor, Edit, FontSystem, GlyphRenderer, LayoutRun, LineEnding, LineIter, Selection, Shaping
 };
 
 /// A wrapper of [`Buffer`] for easy editing
@@ -116,12 +115,10 @@ impl<'buffer> Editor<'buffer> {
         F: FnMut(i32, i32, u32, u32, Color),
     {
         let mut renderer = crate::LegacyRenderer {
-            font_system,
-            cache,
             callback,
         };
         self.render(
-            &mut renderer,
+            &mut (font_system, cache, &mut renderer),
             text_color,
             cursor_color,
             selection_color,
@@ -129,7 +126,7 @@ impl<'buffer> Editor<'buffer> {
         );
     }
 
-    pub fn render<R: Renderer>(
+    pub fn render<R: GlyphRenderer>(
         &self,
         renderer: &mut R,
         text_color: Color,

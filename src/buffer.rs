@@ -10,9 +10,7 @@ use core_maths::CoreFloat;
 use unicode_segmentation::UnicodeSegmentation;
 
 use crate::{
-    Affinity, Align, Attrs, AttrsList, BidiParagraphs, BorrowedWithFontSystem, BufferLine, Color,
-    Cursor, FontSystem, LayoutCursor, LayoutGlyph, LayoutLine, LineEnding, LineIter, Motion,
-    Renderer, Scroll, ShapeLine, Shaping, Wrap,
+    Affinity, Align, Attrs, AttrsList, BidiParagraphs, BorrowedWithFontSystem, BufferLine, Color, Cursor, FontSystem, GlyphRenderer, LayoutCursor, LayoutGlyph, LayoutLine, LineEnding, LineIter, Motion, Scroll, ShapeLine, Shaping, Wrap
 };
 
 /// A line of visible text for rendering
@@ -1352,18 +1350,16 @@ impl Buffer {
         F: FnMut(i32, i32, u32, u32, Color),
     {
         let mut renderer = crate::LegacyRenderer {
-            font_system,
-            cache,
             callback,
         };
-        self.render(&mut renderer, color);
+        self.render(&mut (font_system, cache, &mut renderer), color);
     }
 
-    pub fn render<R: Renderer>(&self, renderer: &mut R, color: Color) {
+    pub fn render<R: GlyphRenderer>(&self, renderer: &mut R, color: Color) {
         for run in self.layout_runs() {
             for glyph in run.glyphs {
                 let physical_glyph = glyph.physical((0., run.line_y), 1.0);
-                let glyph_color = glyph.color_opt.map_or(color, |some| some);
+                let glyph_color = glyph.color_opt.unwrap_or(color);
                 renderer.glyph(physical_glyph, glyph_color);
             }
         }
